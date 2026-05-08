@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Fred's Cube Tower Challenge</title>
+<style>
+  :root{
+    --bg:#f6f8ff;
+    --ink:#172033;
+    --muted:#5f6b85;
+    --card:#ffffff;
+    --line:#d8def0;
+    --slot:#eef2fb;
+    --accent:#4f67ff;
+    --bad:#e5484d;
+    --good:#1f9d55;
+    --red:#e74c3c;
+    --blue:#3277d8;
+    --green:#28a866;
+    --yellow:#f2c94c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#eef3ff,#ffffff);color:var(--ink);}
+  body{display:flex;justify-content:center;}
+  .app{width:min(100%,520px);min-height:100%;padding:14px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;}
+  .card{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 24px rgba(32,45,85,.10);padding:14px;}
+  h1{font-size:21px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em;}
+  .prompt{font-size:15px;line-height:1.35;color:#2b344b;margin:0;}
+  .prompt b{font-weight:800;}
+  .toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  button{font:inherit;border:0;border-radius:999px;padding:10px 13px;background:#edf1ff;color:#24315c;font-weight:700;cursor:pointer;touch-action:manipulation;}
+  button.primary{background:var(--accent);color:white;box-shadow:0 5px 14px rgba(79,103,255,.28)}
+  button:active{transform:scale(.98)}
+  .small{font-size:13px;color:var(--muted)}
+  .tower-wrap{position:relative;padding:12px 4px 8px;display:flex;justify-content:center;align-items:center;min-height:310px;overflow:hidden;}
+  .tower{position:relative;width:332px;height:288px;max-width:100%;}
+  .row{position:absolute;left:50%;display:flex;gap:3px;transform:translateX(-50%);}
+  .row.r4{bottom:0}.row.r3{bottom:66px}.row.r2{bottom:132px}.row.r1{bottom:198px}
+  .slot,.cube{width:63px;height:63px;border-radius:9px;position:relative;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:25px;user-select:none;}
+  .slot{background:var(--slot);border:2px dashed #bdc8e5;color:#8793b6;transition:.15s ease;}
+  .slot.selected{outline:4px solid rgba(79,103,255,.25);border-color:var(--accent);transform:translateY(-2px)}
+  .slot.filled{border-style:solid;background:white;}
+  .slot.conflict{animation:shake .25s linear 1;border-color:var(--bad);}
+  .cube{border:2px solid rgba(0,0,0,.18);box-shadow:inset 0 6px 0 rgba(255,255,255,.25), inset 0 -6px 0 rgba(0,0,0,.10),0 5px 10px rgba(18,30,70,.10);color:rgba(0,0,0,.55);text-shadow:0 1px rgba(255,255,255,.35);}
+  .red{background:var(--red)}.blue{background:var(--blue);color:rgba(255,255,255,.86)}.green{background:var(--green);color:rgba(255,255,255,.86)}.yellow{background:var(--yellow)}
+  .qmark{font-size:30px;color:#18233c;background:repeating-linear-gradient(135deg,#fff,#fff 8px,#f1f4ff 8px,#f1f4ff 16px);border-color:#7583aa;}
+  .palette{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
+  .piece{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:900;border:2px solid rgba(0,0,0,.12);box-shadow:0 4px 10px rgba(30,45,80,.11);cursor:pointer;touch-action:manipulation;position:relative;overflow:hidden;}
+  .piece[disabled]{opacity:.36;filter:grayscale(.2);cursor:not-allowed;}
+  .piece.selected{outline:4px solid rgba(79,103,255,.35);transform:translateY(-2px);}
+  .count{background:rgba(255,255,255,.7);border-radius:999px;padding:2px 7px;font-size:13px;color:#111827;}
+  .piece.blue .count,.piece.green .count{color:#111827;}
+  .status{min-height:46px;border-radius:16px;padding:10px 12px;background:#f3f6ff;border:1px solid var(--line);font-size:14px;line-height:1.3;color:#2d3650;}
+  .status.good{background:#effaf3;border-color:#bfe8ce;color:#126735}.status.bad{background:#fff0f0;border-color:#ffc9cc;color:#9c2024}
+  .answers{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;}
+  .answer{background:#fff;border:1px solid var(--line);border-radius:15px;padding:10px;font-size:15px;text-align:left;font-weight:750;}
+  .answer.chosen{outline:3px solid rgba(79,103,255,.27);border-color:var(--accent)}
+  .hint{display:none;margin-top:10px;font-size:14px;color:#39445e;line-height:1.35;background:#fff9e8;border:1px solid #f2dda0;padding:10px;border-radius:14px;}
+  .hint.show{display:block;}
+  .legend{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;color:var(--muted);font-size:13px;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  @media(max-width:380px){.slot,.cube{width:56px;height:56px}.tower{height:260px}.row.r3{bottom:59px}.row.r2{bottom:118px}.row.r1{bottom:177px}.tower-wrap{min-height:280px}.palette{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="card">
+    <h1>Fred’s Cube Tower Challenge</h1>
+    <p class="prompt">Use <b>4 red</b>, <b>3 blue</b>, <b>2 green</b>, and <b>1 yellow</b> cube to build the tower. Adjacent cubes cannot have the same colour. Which colour must the <b>?</b> cube be?</p>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="small">Tap a colour, then tap a space. Tap a filled space to remove it.</div>
+      <div><button id="hintBtn">Hint</button> <button id="resetBtn">Reset</button></div>
+    </div>
+    <div class="tower-wrap">
+      <div id="tower" class="tower" aria-label="Interactive cube tower"></div>
+    </div>
+    <div class="palette" id="palette"></div>
+    <div class="legend"><span id="usedText">0 / 10 cubes placed</span><span id="targetText">? cube: empty</span></div>
+    <div id="status" class="status">Try any arrangement that uses all the cubes. The app will check adjacent cubes as you go.</div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar"><b>Make your answer</b><button class="primary" id="checkBtn">Check</button></div>
+    <div class="answers" id="answers"></div>
+    <div id="hint" class="hint">Hint: Since there are 4 red cubes out of 10, red has to be separated from itself. In a row of 10 positions, the only way to place 4 of one colour without touching is to use every other spot: positions 1, 3, 5, and 7, or 2, 4, 6, and 8, etc. Look where the question-mark cube sits in the tower’s adjacency pattern.</div>
+  </section>
+</main>
+<script>
+(function(){
+  const colours = {
+    red:{name:'red', left:4, class:'red'},
+    blue:{name:'blue', left:3, class:'blue'},
+    green:{name:'green', left:2, class:'green'},
+    yellow:{name:'yellow', left:1, class:'yellow'}
+  };
+  const initial = JSON.parse(JSON.stringify(colours));
+  // Coordinates: bottom row y=0, then y=1, y=2, y=3. x positions index left-to-right in each row.
+  const slots = [
+    {id:'b0',r:4,x:0,y:0},{id:'b1',r:4,x:1,y:0},{id:'b2',r:4,x:2,y:0},{id:'b3',r:4,x:3,y:0},
+    {id:'m0',r:3,x:0,y:1},{id:'q', r:3,x:1,y:1,q:true},{id:'m2',r:3,x:2,y:1},
+    {id:'u0',r:2,x:0,y:2},{id:'u1',r:2,x:1,y:2},
+    {id:'t0',r:1,x:0,y:3}
+  ];
+  const adjacent = [];
+  function add(a,b){adjacent.push([a,b]);}
+  // horizontal neighbours in each row
+  [['b0','b1'],['b1','b2'],['b2','b3'],['m0','q'],['q','m2'],['u0','u1']].forEach(p=>add(...p));
+  // cubes that touch across rows in this brick-like tower
+  add('b0','m0'); add('b1','m0'); add('b1','q'); add('b2','q'); add('b2','m2'); add('b3','m2');
+  add('m0','u0'); add('q','u0'); add('q','u1'); add('m2','u1');
+  add('u0','t0'); add('u1','t0');
+
+  const state = {}; slots.forEach(s=>state[s.id]=null);
+  let selected = null;
+  let answer = null;
+
+  const tower = document.getElementById('tower');
+  const palette = document.getElementById('palette');
+  const status = document.getElementById('status');
+  const usedText = document.getElementById('usedText');
+  const targetText = document.getElementById('targetText');
+  const answers = document.getElementById('answers');
+
+  function renderTower(){
+    tower.innerHTML='';
+    [4,3,2,1].forEach(r=>{
+      const row = document.createElement('div');
+      row.className = 'row r'+r;
+      slots.filter(s=>s.r===r).forEach(s=>{
+        const el = document.createElement('div');
+        el.className = 'slot' + (state[s.id] ? ' filled' : '') + (s.q && !state[s.id] ? ' qmark' : '');
+        el.dataset.id = s.id;
+        el.setAttribute('role','button');
+        el.setAttribute('aria-label', s.q ? 'question mark cube slot' : 'cube slot');
+        if(state[s.id]){
+          const c = document.createElement('div');
+          c.className = 'cube '+state[s.id];
+          c.textContent = s.q ? '?' : '';
+          el.appendChild(c);
+        } else {
+          el.textContent = s.q ? '?' : '';
+        }
+        el.addEventListener('click',()=>slotTap(s.id));
+        row.appendChild(el);
+      });
+      tower.appendChild(row);
+    });
+  }
+  function remaining(){
+    const rem = JSON.parse(JSON.stringify(initial));
+    Object.values(state).forEach(c=>{ if(c) rem[c].left--; });
+    return rem;
+  }
+  function renderPalette(){
+    const rem = remaining();
+    palette.innerHTML='';
+    Object.keys(initial).forEach(k=>{
+      const btn=document.createElement('button');
+      btn.className='piece '+k+(selected===k?' selected':'');
+      btn.innerHTML = `<span>${initial[k].name}</span><span class="count">${rem[k].left}</span>`;
+      btn.disabled = rem[k].left<=0;
+      btn.addEventListener('click',()=>{ if(rem[k].left>0){ selected = selected===k ? null : k; render(); }});
+      palette.appendChild(btn);
+    });
+  }
+  function slotTap(id){
+    if(state[id]){ state[id]=null; selected=null; render(); return; }
+    if(!selected){ setStatus('Choose a colour first, then tap a space.', ''); pulse(id); return; }
+    if(remaining()[selected].left<=0){ setStatus('No more '+selected+' cubes left.', 'bad'); return; }
+    state[id]=selected;
+    if(hasConflict(id)){ setStatus('That placement makes two touching cubes the same colour. Try moving it.', 'bad'); pulse(id); }
+    else { setStatus('Good placement so far. Keep stacking.', ''); }
+    selected=null;
+    render();
+  }
+  function hasConflict(id){
+    return adjacent.some(([a,b])=> (a===id||b===id) && state[a] && state[b] && state[a]===state[b]);
+  }
+  function allConflicts(){
+    return adjacent.filter(([a,b])=>state[a]&&state[b]&&state[a]===state[b]);
+  }
+  function pulse(id){
+    setTimeout(()=>{ const el=document.querySelector(`[data-id="${id}"]`); if(el){el.classList.add('conflict'); setTimeout(()=>el.classList.remove('conflict'),300);} },10);
+  }
+  function setStatus(msg,type){ status.textContent=msg; status.className='status '+(type||''); }
+  function renderAnswers(){
+    answers.innerHTML='';
+    [['red','A. red'],['blue','B. blue'],['green','C. green'],['yellow','D. yellow'],['impossible','E. impossible to determine']].forEach(([val,label])=>{
+      const b=document.createElement('button');
+      b.className='answer '+(answer===val?'chosen':'');
+      b.textContent=label;
+      b.addEventListener('click',()=>{answer=val; renderAnswers();});
+      answers.appendChild(b);
+    });
+  }
+  function updateInfo(){
+    const used = Object.values(state).filter(Boolean).length;
+    usedText.textContent = used + ' / 10 cubes placed';
+    targetText.textContent = '? cube: ' + (state.q || 'empty');
+  }
+  function render(){ renderTower(); renderPalette(); renderAnswers(); updateInfo(); }
+  function reset(){ Object.keys(state).forEach(k=>state[k]=null); selected=null; answer=null; setStatus('Try any arrangement that uses all the cubes. The app will check adjacent cubes as you go.',''); render(); }
+
+  document.getElementById('resetBtn').addEventListener('click',reset);
+  document.getElementById('hintBtn').addEventListener('click',()=>document.getElementById('hint').classList.toggle('show'));
+  document.getElementById('checkBtn').addEventListener('click',()=>{
+    const conflicts = allConflicts();
+    const used = Object.values(state).filter(Boolean).length;
+    if(answer === null){ setStatus('Pick an answer first.', 'bad'); return; }
+    if(answer === 'red'){
+      if(used===10 && conflicts.length===0 && state.q==='red') setStatus('Correct. The question-mark cube must be red.', 'good');
+      else setStatus('Correct: the question-mark cube must be red. Now see if you can build a full valid tower showing it.', 'good');
+    } else {
+      setStatus('Not quite. Keep testing arrangements. The 4 red cubes create the strongest restriction.', 'bad');
+    }
+  });
+
+  // A friendly starter arrangement option through long press on title: not necessary, but keeps page self-checkable.
+  // Console helper for teachers: one valid complete solution with q=red.
+  window.fillSolution = function(){
+    Object.assign(state,{b0:'red',b1:'blue',b2:'green',b3:'red',m0:'green',q:'red',m2:'blue',u0:'blue',u1:'yellow',t0:'red'});
+    setStatus('One valid full tower is shown. The question-mark cube is red.', 'good');
+    render();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
